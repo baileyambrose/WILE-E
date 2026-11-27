@@ -88,14 +88,19 @@ class RemoteReceiverNode(Node):
             velocity_command = VelocityCommand()
             now = self.get_clock().now() - self.command_start
             now = now.nanoseconds / 1e9
-            if now < self.acceleration_duration:
-                velocity_command.velocity = now * self.acceleration * self.velocity/abs(self.velocity)
-            elif now < self.acceleration_duration + self.constant_speed_duration:
-                velocity_command.velocity = self.velocity
-            elif now < 2 * self.acceleration_duration + self.constant_speed_duration:
-                velocity_command.velocity = self.velocity - ((now -self.acceleration_duration - self.constant_speed_duration)* self.acceleration * self.velocity/abs(self.velocity))
+            STAND_DURATION = 10.0
+            if now < STAND_DURATION:
+                velocity_command.velocity = 0.0
             else:
-                self.command_running = False
+                now -= STAND_DURATION
+                if now < self.acceleration_duration:
+                    velocity_command.velocity = now * self.acceleration * self.velocity/abs(self.velocity)
+                elif now < self.acceleration_duration + self.constant_speed_duration:
+                    velocity_command.velocity = self.velocity
+                elif now < 2 * self.acceleration_duration + self.constant_speed_duration:
+                    velocity_command.velocity = self.velocity - ((now -self.acceleration_duration - self.constant_speed_duration)* self.acceleration * self.velocity/abs(self.velocity))
+                else:
+                    self.command_running = False
             velocity_command.ang_velocity = self.ang_velocity
 
             if not (now < self.acceleration_duration and velocity_command.velocity < 0.1):

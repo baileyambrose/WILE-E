@@ -34,8 +34,8 @@ right_wheel_index = 5
 
 POSITION_TARGET_THRESHOLD = 10
 
-motor_limits = [[-367,1174],[-367,1174],[1320,3814],[1320,3814],[-4000,4000],[-4000,4000]] # elbow physically limited at [587,3814] but [1320,3814] prevents overextension
-motor_default_offset = [np.deg2rad(-10),np.deg2rad(-10),np.deg2rad(50),np.deg2rad(-50)]
+motor_limits = [[-367,1174],[-367,1174],[733,3814],[733,3814],[-4000,4000],[-4000,4000]] # elbow physically limited at [587,3814] but [1320,3814] prevents overextension
+motor_default_offset = [np.deg2rad(-10),np.deg2rad(-10),np.deg2rad(25),np.deg2rad(-25)]
 
 class RoboclawInterfaceNode(Node):
     def __init__(self):
@@ -201,7 +201,123 @@ class RoboclawInterfaceNode(Node):
             self.stand_sequence()
     def calibration_sequence(self):
         shoulder_waypoints = [None,0,300,0]
-        elbow_waypoints = [2100,2100,3200,2641]#2200
+        elbow_waypoints = [2100,2100,3200,3400]#2641
+        elbow_90pos = 3100 #true encoder value for 90deg position
+        left_elbow_90pos = 2900 #tuned value with offset
+        right_elbow_90pos = 2650
+        shoulder_waypoint_error = {}
+        
+        if not self.position_inititialized:
+            self.get_logger().warn("motors not initialized, cancelling calibration")
+            return
+        self.isCalibrating = True
+
+        self.get_logger().info(f"left_shoulder start {self.motor_positions[left_shoulder_index]}")
+        self.get_logger().info(f"left_elbow start {self.motor_positions[left_elbow_index]}")
+
+        elbow_target = 2100
+        with self.serial_lock:
+            rc_elbows.SpeedAccelDeccelPositionM2(address,2000,3000,2000,elbow_target,1)
+        
+        while self.moving_to_target(left_elbow_index,elbow_target):
+            if self.calibration_stop_event.wait(timeout=0.1):
+                self.get_logger().info('Calibration interrupted.')
+                return
+            
+        shoulder_target = 0
+        elbow_target = 3400
+
+        with self.serial_lock:
+            rc_shoulders.SpeedAccelDeccelPositionM1(address,2000,3000,shoulder_target,0,1)
+            rc_elbows.SpeedAccelDeccelPositionM2(address,2000,3000,2000,elbow_target,1)
+
+        while self.moving_to_target(left_elbow_index,elbow_target) or self.moving_to_target(left_shoulder_index,shoulder_target):
+            if self.calibration_stop_event.wait(timeout=0.1):
+                self.get_logger().info('Calibration interrupted.')
+                return
+        
+        time.sleep(0.5)
+        self.call_motor_sensor_report()
+        time.sleep(0.1)
+
+        elbow_target = 2300
+
+        with self.serial_lock:
+            rc_shoulders.SetEncM1(address,self.sensor_motor_positions[left_shoulder_index])
+            rc_elbows.SpeedAccelDeccelPositionM2(address,500,1000,500,elbow_target,1)
+
+        self.get_logger().info(f"left elbow now moving to {elbow_target}")
+
+        while self.moving_to_target(left_elbow_index,elbow_target) and left_elbow_90pos < self.sensor_motor_positions[left_elbow_index]:
+            self.call_motor_sensor_report()
+            if self.calibration_stop_event.wait(timeout=0.15):
+                self.get_logger().info('Calibration interrupted.')
+                return
+
+        with self.serial_lock:
+            rc_elbows.DutyM2(address,0) #stop elbow motor
+            time.sleep(0.1)
+            rc_elbows.SetEncM2(address,elbow_90pos)
+        self.get_logger().info(f"left elbow encoder set to {elbow_90pos} with current position error: {left_elbow_90pos - self.sensor_motor_positions[left_elbow_index]}")
+        
+        #right side
+
+        self.get_logger().info(f"right_shoulder start {self.motor_positions[right_shoulder_index]}")
+        self.get_logger().info(f"right_elbow start {self.motor_positions[right_elbow_index]}")
+
+        elbow_target = 2100
+        with self.serial_lock:
+            rc_elbows.SpeedAccelDeccelPositionM1(address,2000,3000,2000,elbow_target,1)
+        
+        while self.moving_to_target(right_elbow_index,elbow_target):
+            if self.calibration_stop_event.wait(timeout=0.1):
+                self.get_logger().info('Calibration interrupted.')
+                return
+            
+        shoulder_target = 0
+        elbow_target = 3400
+
+        with self.serial_lock:
+            rc_shoulders.SpeedAccelDeccelPositionM2(address,2000,3000,shoulder_target,0,1)
+            rc_elbows.SpeedAccelDeccelPositionM1(address,2000,3000,2000,elbow_target,1)
+
+        while self.moving_to_target(right_elbow_index,elbow_target) or self.moving_to_target(right_shoulder_index,shoulder_target):
+            if self.calibration_stop_event.wait(timeout=0.1):
+                self.get_logger().info('Calibration interrupted.')
+                return
+        
+        time.sleep(0.5)
+        self.call_motor_sensor_report()
+        time.sleep(0.1)
+
+        elbow_target = 2300
+
+        with self.serial_lock:
+            rc_shoulders.SetEncM2(address,self.sensor_motor_positions[right_shoulder_index])
+            rc_elbows.SpeedAccelDeccelPositionM1(address,500,1000,500,elbow_target,1)
+
+        self.get_logger().info(f"right elbow now moving to {elbow_target}")
+
+        while self.moving_to_target(right_elbow_index,elbow_target) and right_elbow_90pos < self.sensor_motor_positions[right_elbow_index]:
+            self.call_motor_sensor_report()
+            if self.calibration_stop_event.wait(timeout=0.15):
+                self.get_logger().info('Calibration interrupted.')
+                return
+
+        with self.serial_lock:
+            rc_elbows.DutyM1(address,0) #stop elbow motor
+            time.sleep(0.1)
+            rc_elbows.SetEncM1(address,elbow_90pos)
+        self.get_logger().info(f"right elbow encoder set to {elbow_90pos} with current position error: {right_elbow_90pos - self.sensor_motor_positions[right_elbow_index]}")
+        
+
+        self.get_logger().info('Calibration complete.')
+        self.isCalibrating = False
+        self.calibrated = True
+
+    def calibration_sequence1(self):
+        shoulder_waypoints = [None,0,300,0]
+        elbow_waypoints = [2100,2100,3200,2641]
         shoulder_waypoint_error = {}
         
         if not self.position_inititialized:
@@ -299,97 +415,10 @@ class RoboclawInterfaceNode(Node):
         self.get_logger().info('Calibration complete.')
         self.isCalibrating = False
         self.calibrated = True
-    def calibration_sequence1(self):
-        shoulder_waypoints = [None,0,300,0]
-        elbow_waypoints = [2200,2100,3200,2000]#2000
-        shoulder_waypoint_error = {}
-        elbow_waypoint_error = {}
-        elbow_waypoint_error_sum = 0
-        
-        if not self.position_inititialized:
-            self.get_logger().warn("motors not initialized, cancelling calibration")
-            return
-        self.isCalibrating = True
-        self.get_logger().info(f"left_shoulder start {self.motor_positions[left_shoulder_index]}")
-        self.get_logger().info(f"left_elbow start {self.motor_positions[left_elbow_index]}")
-        for waypoint, (shoulder_target, elbow_target) in enumerate(zip(shoulder_waypoints, elbow_waypoints)):
-            with self.serial_lock:
-                rc_elbows.SpeedAccelDeccelPositionM2(address,2000,3000,2000,elbow_target,1)
-                if shoulder_target is not None:
-                    rc_shoulders.SpeedAccelDeccelPositionM1(address,2000,3000,2000,shoulder_target,1)
-            #while abs(self.motor_speeds[left_elbow_index]) > 0 or abs(self.motor_speeds[left_shoulder_index]) > 0:
-            while self.moving_to_target(left_elbow_index,elbow_target) or self.moving_to_target(left_shoulder_index,shoulder_target):
-                if self.calibration_stop_event.wait(timeout=0.1):
-                    self.get_logger().info('Calibration interrupted.')
-                    return
-                #self.get_logger().info(f"{self.serial_lock}")
-            time.sleep(0.1)
-            self.call_motor_sensor_report()
-            time.sleep(0.1)
-            if shoulder_target is not None:
-                shoulder_waypoint_error[waypoint] = self.motor_positions[left_shoulder_index]-self.sensor_motor_positions[left_shoulder_index]
-                self.get_logger().info(f"waypoint {waypoint} ({shoulder_target}): left_shoulder now at {self.motor_positions[left_shoulder_index]} with a sensor error of {shoulder_waypoint_error[waypoint]}")
-                if shoulder_target == 0:
-                    with self.serial_lock:
-                        rc_shoulders.SetEncM1(address,self.sensor_motor_positions[left_shoulder_index])
 
-            elbow_waypoint_error[waypoint] = self.motor_positions[left_elbow_index]-self.sensor_motor_positions[left_elbow_index]
-            elbow_waypoint_error_sum += elbow_waypoint_error[waypoint]
-            self.get_logger().info(f"waypoint {waypoint} ({elbow_target}): left_elbow now at {self.motor_positions[left_elbow_index]} with a sensor error of {elbow_waypoint_error[waypoint]}")
-
-            self.teensy_beep_publisher.publish(self.beep_message)
-            #self.get_logger().info(f"{beep_message.data}")
-
-        left_elbow_offset = -int(elbow_waypoint_error_sum/len(elbow_waypoint_error))
-        self.get_logger().info(f"Offsetting left_elbow's initiallly set position by {left_elbow_offset}")
-        with self.serial_lock:
-            rc_elbows.SetEncM2(address,self.motor_positions[left_elbow_index]+left_elbow_offset)
-            self.get_logger().info(f"Now positioned at {self.motor_positions[left_elbow_index]+left_elbow_offset}")
-            rc_elbows.SpeedAccelDeccelPositionM2(address,2000,3000,2000,elbow_waypoints[-1],1)
-        if self.calibration_stop_event.wait(timeout=0.2):
-            self.get_logger().info('Calibration interrupted.')
-            return
-        elbow_waypoint_error_sum = 0
-
-        for waypoint, (shoulder_target, elbow_target) in enumerate(zip(shoulder_waypoints, elbow_waypoints)):
-            with self.serial_lock:
-                rc_elbows.SpeedAccelDeccelPositionM1(address,2000,3000,2000,elbow_target,1)
-                if shoulder_target is not None:
-                    rc_shoulders.SpeedAccelDeccelPositionM2(address,2000,3000,2000,shoulder_target,1)
-            #while abs(self.motor_speeds[right_elbow_index]) > 0 or abs(self.motor_speeds[right_shoulder_index]) > 0:
-            while self.moving_to_target(right_elbow_index,elbow_target) or self.moving_to_target(right_shoulder_index,shoulder_target):
-                if self.calibration_stop_event.wait(timeout=0.1):
-                    self.get_logger().info('Calibration interrupted.')
-                    return
-            time.sleep(0.1)
-            self.call_motor_sensor_report()
-            time.sleep(0.1)
-            if shoulder_target is not None:
-                shoulder_waypoint_error[waypoint] = self.motor_positions[right_shoulder_index]-self.sensor_motor_positions[right_shoulder_index]
-                self.get_logger().info(f"waypoint {waypoint} ({shoulder_target}): right_shoulder now at {self.motor_positions[right_shoulder_index]} with a sensor error of {shoulder_waypoint_error[waypoint]}")
-                if shoulder_target == 0:
-                    with self.serial_lock:
-                        rc_shoulders.SetEncM1(address,self.sensor_motor_positions[right_shoulder_index])
-
-            elbow_waypoint_error[waypoint] = self.motor_positions[right_elbow_index]-self.sensor_motor_positions[right_elbow_index]
-            elbow_waypoint_error_sum += elbow_waypoint_error[waypoint]
-            self.get_logger().info(f"waypoint {waypoint} ({elbow_target}): right_elbow now at {self.motor_positions[right_elbow_index]} with a sensor error of {elbow_waypoint_error[waypoint]}")
-
-            self.teensy_beep_publisher.publish(self.beep_message)
-        
-        right_elbow_offset = -int(elbow_waypoint_error_sum/len(elbow_waypoint_error))
-        self.get_logger().info(f"Offsetting right_elbow's initiallly set position by {right_elbow_offset}")
-        with self.serial_lock:
-            rc_elbows.SetEncM1(address,self.motor_positions[right_elbow_index]+right_elbow_offset)
-            self.get_logger().info(f"Now positioned at {self.motor_positions[right_elbow_index]+right_elbow_offset}")
-            rc_elbows.SpeedAccelDeccelPositionM1(address,2000,3000,2000,elbow_waypoints[-1],1)
-
-        self.get_logger().info('Calibration complete.')
-        self.isCalibrating = False
-        self.calibrated = True
     def stand_sequence(self):
-        shoulder_waypoints = [None,500,500]
-        elbow_waypoints = [2300,2600,1400]
+        shoulder_waypoints = [None,(-286,0),(-286,361)]
+        elbow_waypoints = [(2300,2300),(2300,2100),(1345,1321)]
         
         if not self.calibrated:
             self.get_logger().warn("motors not calibrated, cancelling stand command")
@@ -401,9 +430,11 @@ class RoboclawInterfaceNode(Node):
                 rc_wheels.PositionM1M2(address,0,0,1) # stop wheels
             for waypoint, (shoulder_target, elbow_target) in enumerate(zip(shoulder_waypoints, elbow_waypoints)):
                 with self.serial_lock:
-                    rc_elbows.SpeedAccelDeccelPositionM1M2(address,2000,3000,2000,elbow_target,2000,3000,2000,elbow_target,1)
+                    left_elbow_target, right_elbow_target = elbow_target
+                    rc_elbows.SpeedAccelDeccelPositionM1M2(address,2000,3000,2000,right_elbow_target,2000,3000,2000,left_elbow_target,1)
                     if shoulder_target is not None:
-                        rc_shoulders.SpeedAccelDeccelPositionM1M2(address,2000,3000,2000,shoulder_target,2000,3000,2000,shoulder_target,1)
+                        left_shoulder_target, right_shoulder_target = shoulder_target
+                        rc_shoulders.SpeedAccelDeccelPositionM1M2(address,2000,3000,2000,left_shoulder_target,2000,3000,2000,right_shoulder_target,1)
                 #while self.moving_to_target(left_elbow_index,elbow_target) or self.moving_to_target(right_elbow_index,elbow_target):
                     #self.sleep_step()
                 time.sleep(0.5)

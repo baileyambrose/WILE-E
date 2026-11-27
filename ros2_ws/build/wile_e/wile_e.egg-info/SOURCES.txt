@@ -30,6 +30,7 @@ wile_e/publisher_member_function.py
 wile_e/remote_receiver.py
 wile_e/roboclaw.py
 wile_e/roboclaw_interface.py
+wile_e/roboclaw_test.py
 wile_e/sound_generator.py
 wile_e/sounds.py
 wile_e/teensy_interface.py
@@ -46,6 +47,9 @@ wile_e/HUD/ros2_nodes.png
 wile_e/HUD/ros2_stripemask.png
 wile_e/HUD/stripes.png
 wile_e/NN/policy.pt
+wile_e/animations/motorTrackingTest.csv
+wile_e/animations/policy_log-11-15-26-1.csv
+wile_e/animations/policy_log-sim.csv
 wile_e/animations/walkcycle.bin
 wile_e/fonts/AVHersheySimplexHeavy.ttf
 wile_e/sounds/001.wav

@@ -14,6 +14,7 @@
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/remote_receiver.py
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/trigger_website.py
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/ble_test.py
+/home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/roboclaw_test.py
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/roboclaw_interface.py
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/NN_interface.py
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/accelerometer_test.py
@@ -36,6 +37,7 @@
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/__pycache__/remote_receiver.cpython-310.pyc
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/__pycache__/trigger_website.cpython-310.pyc
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/__pycache__/ble_test.cpython-310.pyc
+/home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/__pycache__/roboclaw_test.cpython-310.pyc
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/__pycache__/roboclaw_interface.cpython-310.pyc
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/__pycache__/NN_interface.cpython-310.pyc
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/__pycache__/accelerometer_test.cpython-310.pyc
@@ -44,6 +46,9 @@
 /home/bailey/ros2_ws/install/wile_e/lib/python3.10/site-packages/wile_e/__pycache__/teensy_interface.cpython-310.pyc
 /home/bailey/ros2_ws/install/wile_e/share/ament_index/resource_index/packages/wile_e
 /home/bailey/ros2_ws/install/wile_e/share/wile_e/package.xml
+/home/bailey/ros2_ws/install/wile_e/share/wile_e/animations/policy_log-sim.csv
+/home/bailey/ros2_ws/install/wile_e/share/wile_e/animations/policy_log-11-15-26-1.csv
+/home/bailey/ros2_ws/install/wile_e/share/wile_e/animations/motorTrackingTest.csv
 /home/bailey/ros2_ws/install/wile_e/share/wile_e/animations/walkcycle.bin
 /home/bailey/ros2_ws/install/wile_e/share/wile_e/wile_e_launch.py
 /home/bailey/ros2_ws/install/wile_e/share/wile_e/templates/triggeredpage.html

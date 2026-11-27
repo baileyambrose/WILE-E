@@ -21,8 +21,8 @@ def generate_launch_description():
         #IncludeLaunchDescription(
         #    PythonLaunchDescriptionSource(accelerometer_included_launch),
         #),
-        launch_ros.actions.Node(
-            package='wile_e', executable='visualizer', output='screen',emulate_tty=True),
+        #launch_ros.actions.Node(
+        #    package='wile_e', executable='visualizer', output='screen',emulate_tty=True),
         #launch_ros.actions.Node(
         #    package='wile_e', executable='sound_generator', output='screen',emulate_tty=True),
         launch_ros.actions.Node(

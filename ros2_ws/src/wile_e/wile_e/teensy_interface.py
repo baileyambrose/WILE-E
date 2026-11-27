@@ -91,7 +91,7 @@ class TeensyInterfaceNode(Node):
         response.right_shoulder = self.motor_sensor_data[1]
         response.left_elbow = self.motor_sensor_data[2]
         response.right_elbow = self.motor_sensor_data[3]
-        self.get_logger().info(f"last serial: {self.last_serial.nanoseconds /1e9} | last report: {self.last_teensy_report.nanoseconds /1e9} | now: {self.get_clock().now().nanoseconds /1e9}")
+        #self.get_logger().info(f"last serial: {self.last_serial.nanoseconds /1e9} | last report: {self.last_teensy_report.nanoseconds /1e9} | now: {self.get_clock().now().nanoseconds /1e9}")
 
         return response
 

@@ -125,11 +125,11 @@ class NeuralNetworkInterfaceNode(Node):
                     #self.actions[0] = 0.0
                     action_command.left_shoulder = 0.1 * self.actions[0]
                     #self.actions[1] = 0.0
-                    action_command.right_shoulder = 0.1 * self.actions[1]
+                    action_command.right_shoulder = 0.1 * self.actions[2]
                     #self.actions[2] = 17.7
                     #self.actions[2] = 2.0 * float(signal.square(2 * np.pi * 0.5 * (now.nanoseconds / 1e9), duty=0.5)) + 18.0
                     #self.actions[3] = -17.7
-                    action_command.left_elbow = 0.1 * self.actions[2]
+                    action_command.left_elbow = 0.1 * self.actions[1]
                     action_command.right_elbow = 0.1 * self.actions[3]
                     #action_command.left_wheel = 0.5 * self.actions[4] #7.0 * int(2*np.sin(2* now.nanoseconds / 1e9))
                     #self.actions[4] = float(action_command.left_wheel)
@@ -195,7 +195,7 @@ class NeuralNetworkInterfaceNode(Node):
 
         self.base_ang_vel = [msg.angular_velocity.x,msg.angular_velocity.y,msg.angular_velocity.z]
 
-        self.orientation = [msg.orientation.w,msg.orientation.x,msg.orientation.y,msg.orientation.z]
+        self.orientation = [msg.orientation.x,msg.orientation.y,msg.orientation.z,msg.orientation.w]
 
         #self.last_imu_callback = current_time
     
