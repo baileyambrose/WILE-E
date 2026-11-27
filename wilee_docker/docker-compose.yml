@@ -23,6 +23,7 @@ services:
       - /dev/teensy:/dev/teensy
       - /dev/snd
       - /dev/video0:/dev/video0
+      - /dev/input/js0:/dev/input/js0
     group_add:
       - audio
     #user: "${MY_UID}:${MY_GID}"
